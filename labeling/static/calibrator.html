@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TB2 Image Calibrator</title>
+    <link rel="stylesheet" href="/static/styles.css?v=20260501b">
+    <link rel="stylesheet" href="/static/calibrator.css?v=20260501b">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>TB2 Image Calibrator</h1>
+        <p>Align a higher-quality board image to the BoardLib coordinate layer, then generate replacement thumbnails.</p>
+      </div>
+      <div class="actions">
+        <button id="saveBtn" type="button">Save Calibration</button>
+        <button id="generateBtn" type="button">Generate HQ Thumbnails</button>
+      </div>
+    </header>
+
+    <main class="cal-layout">
+      <aside class="cal-panel">
+        <section class="filters">
+          <label>
+            Layout
+            <select id="layoutSelect">
+              <option value="10">Mirror</option>
+              <option value="11">Spray</option>
+            </select>
+          </label>
+          <label>
+            Material
+            <select id="setSelect">
+              <option value="12">Wood</option>
+              <option value="13">Plastic</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="cal-card">
+          <h2>High-Quality Image</h2>
+          <input id="fileInput" type="file" accept="image/*">
+          <p id="uploadStatus"></p>
+        </section>
+
+        <section class="cal-card">
+          <h2>Image Diagnostics</h2>
+          <p id="referenceStatus">Reference loading default Mirror/Wood image...</p>
+          <p id="overlayStatus">Overlay: no image uploaded yet</p>
+          <a id="referenceLink" href="/reference/product_sizes_layouts_sets/21-2.png" target="_blank" rel="noreferrer">Open reference image</a>
+          <a id="overlayLink" href="#" target="_blank" rel="noreferrer" class="hidden">Open uploaded image</a>
+        </section>
+
+        <section class="cal-card">
+          <h2>Transform</h2>
+          <label>Overlay Opacity <input id="opacityInput" type="range" min="0" max="1" step="0.01" value="0.45"></label>
+          <label>X Offset <input id="txInput" type="number" step="1" value="0"></label>
+          <label>Y Offset <input id="tyInput" type="number" step="1" value="0"></label>
+          <label>Scale X <input id="scaleXInput" type="number" step="0.001" value="1"></label>
+          <label>Scale Y <input id="scaleYInput" type="number" step="0.001" value="1"></label>
+          <label>HQ Crop Size <input id="cropSizeInput" type="number" step="10" value="180"></label>
+          <button id="autoFitBtn" type="button">Auto Fit Uploaded Image</button>
+          <div class="nudge-grid">
+            <button data-dx="0" data-dy="-1" type="button">Up</button>
+            <button data-dx="-1" data-dy="0" type="button">Left</button>
+            <button data-dx="1" data-dy="0" type="button">Right</button>
+            <button data-dx="0" data-dy="1" type="button">Down</button>
+          </div>
+        </section>
+
+        <section class="cal-card">
+          <h2>View</h2>
+          <label>Stage Zoom <input id="zoomInput" type="range" min="0.2" max="1.5" step="0.05" value="0.75"></label>
+          <label>Reference Opacity <input id="refOpacityInput" type="range" min="0" max="1" step="0.01" value="0.75"></label>
+          <label><input id="showRefInput" type="checkbox" checked> Show BoardLib reference</label>
+          <label><input id="showOverlayInput" type="checkbox" checked> Show high-quality overlay</label>
+          <label><input id="refTopInput" type="checkbox" checked> Draw reference on top</label>
+          <label><input id="showDotsInput" type="checkbox" checked> Show coordinate dots</label>
+          <label><input id="checkerInput" type="checkbox" checked> Checker background</label>
+        </section>
+
+        <section class="cal-card">
+          <h2>Status</h2>
+          <p id="statusText">Loading...</p>
+        </section>
+      </aside>
+
+      <section class="cal-stage-wrap">
+        <div id="stage" class="cal-stage checker">
+          <img id="referenceImage" class="reference" src="/reference/product_sizes_layouts_sets/21-2.png" alt="BoardLib reference">
+          <img id="overlayImage" class="overlay" alt="High-quality overlay">
+          <div id="dotLayer" class="dot-layer"></div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/static/calibrator.js?v=20260501b"></script>
+  </body>
+</html>

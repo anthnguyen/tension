@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TB2 Hold Labeler</title>
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>TB2 Hold Labeler</h1>
+        <p id="counts">Loading...</p>
+      </div>
+      <div class="actions">
+        <button id="cropBtn" type="button">Crop Thumbnails</button>
+        <button id="mirrorBtn" type="button">Mirror Fill</button>
+        <button id="resolvedBtn" type="button">Generate Resolved</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <section class="filters">
+          <label>
+            Layout
+            <select id="layoutSelect">
+              <option value="10">Mirror</option>
+              <option value="11">Spray</option>
+            </select>
+          </label>
+          <label>
+            Material
+            <select id="setSelect">
+              <option value="12">Wood</option>
+              <option value="13">Plastic</option>
+            </select>
+          </label>
+          <label>
+            Status
+            <select id="statusSelect">
+              <option value="all">All</option>
+              <option value="unlabeled">Unlabeled</option>
+              <option value="labeled">Labeled</option>
+            </select>
+          </label>
+          <label>
+            Side
+            <select id="sideSelect">
+              <option value="all">All</option>
+              <option value="right">+x half</option>
+              <option value="left">-x half</option>
+              <option value="center">Center</option>
+            </select>
+          </label>
+          <label>
+            Search
+            <input id="searchInput" placeholder="placement, SKU, role">
+          </label>
+        </section>
+        <section>
+          <h2>Placements</h2>
+          <div id="placementList" class="placement-list"></div>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <div id="emptyState" class="empty">
+          Select a placement to label it.
+        </div>
+
+        <form id="labelForm" class="label-form hidden">
+          <section class="preview-pane">
+            <img id="holdImage" alt="selected hold thumbnail">
+            <div class="hold-meta" id="holdMeta"></div>
+          </section>
+
+          <section class="form-grid">
+            <label>
+              SKU
+              <input id="skuInput" name="sku" placeholder="76S, 20D, FB, BNP">
+            </label>
+            <label>
+              Shape
+              <select id="shapeInput" name="shape">
+                <option value=""></option>
+                <option value="crimp">crimp</option>
+                <option value="sloper">sloper</option>
+                <option value="pinch">pinch</option>
+                <option value="jug">jug</option>
+                <option value="pocket">pocket</option>
+              </select>
+            </label>
+            <label>
+              Material
+              <select id="materialInput" name="material">
+                <option value=""></option>
+                <option value="wood">wood</option>
+                <option value="plastic">plastic</option>
+              </select>
+            </label>
+            <label>
+              Headline Difficulty
+              <select id="difficultyBandInput" name="difficulty_band">
+                <option value=""></option>
+                <option value="easy">easy</option>
+                <option value="intermediate">intermediate</option>
+                <option value="advanced">advanced</option>
+                <option value="hard">hard</option>
+              </select>
+            </label>
+            <label>
+              Orientation Degrees
+              <input id="orientationInput" name="orientation_degrees" type="number" step="1" placeholder="0, 90, 180, 270">
+            </label>
+            <label>
+              Placement Notes
+              <input id="notesInput" name="notes" placeholder="per-placement caveat">
+            </label>
+          </section>
+
+          <section class="vectors">
+            <div class="section-head">
+              <h2>Pull Vectors</h2>
+              <button id="addVectorBtn" type="button">Add Vector</button>
+            </div>
+            <p>
+              Angle is climber-applied force direction:
+              <code>0=+x</code>, <code>90=up</code>, <code>270=down</code>.
+              Difficulty is per-vector, from 1 easy to 4 hard.
+            </p>
+            <div id="vectorList"></div>
+            <textarea id="vectorJson" spellcheck="false"></textarea>
+          </section>
+
+          <section>
+            <label>
+              SKU Notes
+              <textarea id="skuNotesInput" name="sku_notes" placeholder="shared note for this SKU"></textarea>
+            </label>
+          </section>
+
+          <footer class="form-actions">
+            <button type="submit">Save Label</button>
+            <button id="deleteBtn" type="button" class="danger">Delete Placement Label</button>
+            <span id="saveStatus"></span>
+          </footer>
+        </form>
+      </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
