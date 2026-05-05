@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>TB2 Image Calibrator</title>
-    <link rel="stylesheet" href="/static/styles.css?v=20260501b">
-    <link rel="stylesheet" href="/static/calibrator.css?v=20260501b">
+    <link rel="stylesheet" href="/static/styles.css?v=20260503i">
+    <link rel="stylesheet" href="/static/calibrator.css?v=20260503i">
   </head>
   <body>
     <header class="topbar">
@@ -14,8 +14,8 @@
         <p>Align a higher-quality board image to the BoardLib coordinate layer, then generate replacement thumbnails.</p>
       </div>
       <div class="actions">
-        <button id="saveBtn" type="button">Save Calibration</button>
-        <button id="generateBtn" type="button">Generate HQ Thumbnails</button>
+        <button id="saveBtn" type="button">Save Current Layer Calibration</button>
+        <button id="generateBtn" type="button">Generate Current Layer HQ Thumbnails</button>
       </div>
     </header>
 
@@ -46,6 +46,7 @@
 
         <section class="cal-card">
           <h2>Image Diagnostics</h2>
+          <p id="activeLayerStatus">Active layer: loading...</p>
           <p id="referenceStatus">Reference loading default Mirror/Wood image...</p>
           <p id="overlayStatus">Overlay: no image uploaded yet</p>
           <a id="referenceLink" href="/reference/product_sizes_layouts_sets/21-2.png" target="_blank" rel="noreferrer">Open reference image</a>
@@ -53,14 +54,44 @@
         </section>
 
         <section class="cal-card">
+          <h2>Saved Calibrations</h2>
+          <select id="savedCalibrationSelect"></select>
+          <button id="loadCalibrationBtn" type="button">Load Saved Calibration</button>
+          <div class="material-targets">
+            <label><input id="applyWoodInput" type="checkbox" checked> Wood</label>
+            <label><input id="applyPlasticInput" type="checkbox" checked> Plastic</label>
+          </div>
+          <button id="applyMaterialsBtn" type="button">Apply Current Transform to Selected Materials</button>
+          <p id="calibrationLibraryStatus">No saved calibrations loaded yet.</p>
+        </section>
+
+        <section class="cal-card">
           <h2>Transform</h2>
           <label>Overlay Opacity <input id="opacityInput" type="range" min="0" max="1" step="0.01" value="0.45"></label>
-          <label>X Offset <input id="txInput" type="number" step="1" value="0"></label>
-          <label>Y Offset <input id="tyInput" type="number" step="1" value="0"></label>
+          <div class="offset-control">
+            <label for="txSlider">X Offset</label>
+            <input id="txSlider" type="range" min="-2000" max="2000" step="1" value="0">
+            <input id="txInput" type="number" step="1" value="0">
+          </div>
+          <div class="offset-control">
+            <label for="tySlider">Y Offset</label>
+            <input id="tySlider" type="range" min="-2000" max="2000" step="1" value="0">
+            <input id="tyInput" type="number" step="1" value="0">
+          </div>
+          <label>Uniform Scale <input id="uniformScaleInput" type="number" step="0.001" value="1"></label>
+          <label><input id="lockScaleInput" type="checkbox" checked> Preserve X/Y scale ratio</label>
           <label>Scale X <input id="scaleXInput" type="number" step="0.001" value="1"></label>
           <label>Scale Y <input id="scaleYInput" type="number" step="0.001" value="1"></label>
+          <div class="scale-grid">
+            <button data-scale="0.99" type="button">-1%</button>
+            <button data-scale="0.999" type="button">-0.1%</button>
+            <button data-scale="1.001" type="button">+0.1%</button>
+            <button data-scale="1.01" type="button">+1%</button>
+          </div>
+          <p id="scaleRatioStatus">Scale ratio: waiting for image.</p>
           <label>HQ Crop Size <input id="cropSizeInput" type="number" step="10" value="180"></label>
-          <button id="autoFitBtn" type="button">Auto Fit Uploaded Image</button>
+          <button id="autoFitBtn" type="button">Auto Fit No Stretch</button>
+          <button id="stretchFitBtn" type="button">Stretch Fit to Reference</button>
           <div class="nudge-grid">
             <button data-dx="0" data-dy="-1" type="button">Up</button>
             <button data-dx="-1" data-dy="0" type="button">Left</button>
@@ -87,14 +118,16 @@
       </aside>
 
       <section class="cal-stage-wrap">
-        <div id="stage" class="cal-stage checker">
-          <img id="referenceImage" class="reference" src="/reference/product_sizes_layouts_sets/21-2.png" alt="BoardLib reference">
-          <img id="overlayImage" class="overlay" alt="High-quality overlay">
-          <div id="dotLayer" class="dot-layer"></div>
+        <div id="stageSizer" class="stage-sizer">
+          <div id="stage" class="cal-stage checker">
+            <img id="referenceImage" class="reference" src="/reference/product_sizes_layouts_sets/21-2.png" alt="BoardLib reference">
+            <img id="overlayImage" class="overlay" alt="High-quality overlay">
+            <div id="dotLayer" class="dot-layer"></div>
+          </div>
         </div>
       </section>
     </main>
 
-    <script src="/static/calibrator.js?v=20260501b"></script>
+    <script src="/static/calibrator.js?v=20260503i"></script>
   </body>
 </html>

@@ -1,0 +1,144 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction and Motivation}{5}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{5}{Introduction and Motivation}{section.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Problem Formulation}{5}{section.2}\protected@file@percent }
+\newlabel{sec:formulation}{{2}{5}{Problem Formulation}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Notation}{5}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}The prediction task}{6}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Training data}{6}{subsection.2.3}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces Standard public filter applied to all experiments.}}{6}{lstlisting.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Dataset Characterisation}{7}{section.3}\protected@file@percent }
+\newlabel{sec:dataset}{{3}{7}{Dataset Characterisation}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Grade distribution}{7}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Angle distribution}{7}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Layout imbalance}{7}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Label noise and the ascensionist gate}{7}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Input Representations}{8}{section.4}\protected@file@percent }
+\newlabel{sec:input}{{4}{8}{Input Representations}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}The spatial grid encoding}{8}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.1.1}Construction}{8}{subsubsection.4.1.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.1.2}Justification}{8}{subsubsection.4.1.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.1.3}Limitations}{9}{subsubsection.4.1.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}The placement-id multi-hot encoding}{9}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.2.1}Construction}{9}{subsubsection.4.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.2.2}Justification}{9}{subsubsection.4.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.2.3}Limitations}{9}{subsubsection.4.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}The set-of-tokens encoding}{10}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.1}Construction}{10}{subsubsection.4.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.2}Justification}{10}{subsubsection.4.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Summary comparison}{10}{subsection.4.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Baseline Model: MLP on Multi-Hot Encoding}{10}{section.5}\protected@file@percent }
+\newlabel{sec:mlp}{{5}{10}{Baseline Model: MLP on Multi-Hot Encoding}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}What is a multi-layer perceptron?}{10}{subsection.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Why a baseline is necessary}{11}{subsection.5.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Architecture specification}{11}{subsection.5.3}\protected@file@percent }
+\newlabel{eq:mlp1}{{1}{11}{Architecture specification}{equation.1}{}}
+\newlabel{eq:mlpout}{{6}{11}{Architecture specification}{equation.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Batch Normalisation}{11}{subsection.5.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}Dropout}{12}{subsection.5.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Convolutional Neural Networks on the Spatial Grid}{12}{section.6}\protected@file@percent }
+\newlabel{sec:cnn}{{6}{12}{Convolutional Neural Networks on the Spatial Grid}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}The convolution operation}{12}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Why convolutions are the right prior here}{12}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Locality.}{12}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Equivariance.}{12}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Parameter efficiency.}{12}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Architecture specification}{13}{subsection.6.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.4}Global Average Pooling vs.\ Flattening}{13}{subsection.6.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}FiLM: Feature-wise Linear Modulation for Angle Conditioning}{14}{section.7}\protected@file@percent }
+\newlabel{sec:film}{{7}{14}{FiLM: Feature-wise Linear Modulation for Angle Conditioning}{section.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}The conditioning problem}{14}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}What FiLM is}{14}{subsection.7.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.3}Why FiLM is the right tool}{14}{subsection.7.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.4}Implementation}{15}{subsection.7.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {8}Set Transformers for Hold-Set Modelling}{15}{section.8}\protected@file@percent }
+\newlabel{sec:transformer}{{8}{15}{Set Transformers for Hold-Set Modelling}{section.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.1}Why the CNN is the wrong model}{15}{subsection.8.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.2}Transformers from first principles}{15}{subsection.8.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {8.2.1}Self-attention}{15}{subsubsection.8.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Multi-head attention (MHA).}{16}{equation.17}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Why self-attention is permutation equivariant.}{16}{equation.17}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {8.2.2}The Transformer encoder block}{16}{subsubsection.8.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Residual connections.}{16}{equation.19}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Layer Normalisation.}{17}{equation.19}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.3}Token construction}{17}{subsection.8.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Continuous Fourier positional encoding.}{17}{subsection.8.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.4}FiLM conditioning inside the Transformer}{17}{subsection.8.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.5}Pooling: from set to vector}{18}{subsection.8.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.6}Full architecture summary}{18}{subsection.8.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Graph Neural Networks for Spatial Hold Graphs}{18}{section.9}\protected@file@percent }
+\newlabel{sec:gnn}{{9}{18}{Graph Neural Networks for Spatial Hold Graphs}{section.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.1}What is a graph neural network?}{18}{subsection.9.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.2}Graph construction}{19}{subsection.9.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.3}Why GNNs capture something the Transformer misses}{19}{subsection.9.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.4}Readout and angle conditioning}{19}{subsection.9.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {10}Multi-Output Angle Curve Modelling}{20}{section.10}\protected@file@percent }
+\newlabel{sec:multioutput}{{10}{20}{Multi-Output Angle Curve Modelling}{section.10}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.1}The motivation}{20}{subsection.10.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.2}Architecture}{20}{subsection.10.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.3}Masked loss}{20}{subsection.10.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.4}Monotonicity regularisation}{20}{subsection.10.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.5}Advantages and trade-offs}{21}{subsection.10.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {11}Training Objectives}{21}{section.11}\protected@file@percent }
+\newlabel{sec:objectives}{{11}{21}{Training Objectives}{section.11}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {11.1}Regression with MSE and MAE}{21}{subsection.11.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {11.2}Ordinal regression}{21}{subsection.11.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {11.2.1}The CORAL formulation}{21}{subsubsection.11.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {11.2.2}Why ordinal regression helps}{22}{subsubsection.11.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {11.3}Multi-task learning}{22}{subsection.11.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {12}Data Augmentation and Class Imbalance}{23}{section.12}\protected@file@percent }
+\newlabel{sec:augmentation}{{12}{23}{Data Augmentation and Class Imbalance}{section.12}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {12.1}Mirror layout augmentation}{23}{subsection.12.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Grid encoding augmentation.}{23}{subsection.12.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Set encoding augmentation.}{23}{subsection.12.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {12.2}Handling the Mirror/Spray imbalance}{23}{subsection.12.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {12.3}Grade stratification in train/val/test splits}{24}{subsection.12.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {13}Training Protocol}{24}{section.13}\protected@file@percent }
+\newlabel{sec:training}{{13}{24}{Training Protocol}{section.13}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {13.1}Optimiser}{24}{subsection.13.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {13.2}Learning rate schedule}{24}{subsection.13.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {13.3}Early stopping}{25}{subsection.13.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {13.4}Batch size and gradient accumulation}{25}{subsection.13.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {13.5}Hyperparameter budget}{25}{subsection.13.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {14}The Feature Engineering Module}{25}{section.14}\protected@file@percent }
+\newlabel{sec:features}{{14}{25}{The Feature Engineering Module}{section.14}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {14.1}When to use hand-crafted features}{26}{subsection.14.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {14.2}The body field model as a physics-inspired feature}{26}{subsection.14.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {14.3}Phase dependency}{26}{subsection.14.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {15}Full Model: Recommended Architecture}{26}{section.15}\protected@file@percent }
+\newlabel{sec:recommended}{{15}{26}{Full Model: Recommended Architecture}{section.15}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {15.1}Specification}{26}{subsection.15.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {15.2}Justification summary}{27}{subsection.15.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {16}Ablation Study Design}{27}{section.16}\protected@file@percent }
+\newlabel{sec:ablation}{{16}{27}{Ablation Study Design}{section.16}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {16.1}Ablation sequence}{28}{subsection.16.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {16.2}Expected result pattern}{28}{subsection.16.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {16.3}Checking for overfitting}{28}{subsection.16.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {17}Implementation Roadmap}{29}{section.17}\protected@file@percent }
+\newlabel{sec:roadmap}{{17}{29}{Implementation Roadmap}{section.17}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {17.1}Phase 1 code structure}{29}{subsection.17.1}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {2}{\ignorespaces Recommended file structure for Phase 1.}}{29}{lstlisting.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {17.2}\texttt  {data\_loader.py} specification}{29}{subsection.17.2}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {3}{\ignorespaces Minimal data loader sketch.}}{30}{lstlisting.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {18}Self-Review: Potential Pitfalls and Open Questions}{31}{section.18}\protected@file@percent }
+\newlabel{sec:review}{{18}{31}{Self-Review: Potential Pitfalls and Open Questions}{section.18}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.1}Grid dimensions}{31}{subsection.18.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.2}Transformer scale vs.\ dataset size}{31}{subsection.18.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.3}The role of the angle: is FiLM enough?}{31}{subsection.18.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.4}The split is by climb, not by setter}{31}{subsection.18.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.5}The ascensionist gate filters out easy climbs}{32}{subsection.18.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.6}Mirror augmentation validity}{32}{subsection.18.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.7}Monotonicity of grade with angle}{32}{subsection.18.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.8}CORAL rank consistency requires sorted biases}{32}{subsection.18.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {19}Conclusion}{32}{section.19}\protected@file@percent }
+\newlabel{sec:conclusion}{{19}{32}{Conclusion}{section.19}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Notation Reference}{33}{appendix.A}\protected@file@percent }
+\newlabel{app:notation}{{A}{33}{Notation Reference}{appendix.A}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {B}Grade Mapping}{34}{appendix.B}\protected@file@percent }
+\newlabel{app:grades}{{B}{34}{Grade Mapping}{appendix.B}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {C}Key References}{34}{appendix.C}\protected@file@percent }
+\newlabel{app:refs}{{C}{34}{Key References}{appendix.C}{}}
+\gdef \@abspage@last{34}

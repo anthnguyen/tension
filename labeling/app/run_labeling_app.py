@@ -5,8 +5,7 @@ Run from the repo root:
     python3 labeling/run_labeling_app.py
 
 The app creates/updates data/tb2_labels.db and serves a small browser UI for
-labeling TB2 placements with SKU, shape, orientation, pull vectors, and
-difficulty metadata.
+labeling TB2 placements with hold type, pull vectors, and difficulty.
 """
 
 from __future__ import annotations
@@ -14,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import mimetypes
-import os
 import sqlite3
 import sys
 import threading
@@ -34,10 +32,10 @@ except ImportError:  # pragma: no cover - handled at runtime for the user
     Image = None
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 AURORA_DB = ROOT / "data" / "tb2.db"
 LABEL_DB = ROOT / "data" / "tb2_labels.db"
-STATIC_DIR = ROOT / "labeling" / "static"
+STATIC_DIR = ROOT / "labeling" / "app" / "static"
 IMAGE_DIR = ROOT / "labeling" / "images"
 THUMB_DIR = ROOT / "labeling" / "thumbnails"
 HQ_THUMB_DIR = ROOT / "labeling" / "thumbnails_hq"
@@ -46,8 +44,9 @@ TB2_PRODUCT_ID = 5
 SIZE_12X12 = 6
 LAYOUTS = {10: "Mirror", 11: "Spray"}
 SETS = {12: "Wood", 13: "Plastic"}
-SHAPES = ["", "crimp", "sloper", "pinch", "jug", "pocket"]
-DIFFICULTY_BANDS = ["", "easy", "intermediate", "advanced", "hard"]
+HOLD_TYPES = ["", "crimp", "sloper", "pinch", "jug", "pocket", "edge", "foothold"]
+DIFFICULTIES = ["", "easy", "intermediate", "advanced", "hard"]
+DIFFICULTY_INT = {"easy": 1, "intermediate": 2, "advanced": 3, "hard": 4}
 
 
 def now_iso() -> str:
@@ -98,29 +97,33 @@ def labels_db():
 
 def init_label_db() -> None:
     with labels_db() as con:
+        # Migrate old schema (sku_catalog + placement_orientation) if present
+        tables = {
+            r[0]
+            for r in con.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        if "placement_orientation" in tables and "placement_labels" not in tables:
+            con.executescript(
+                """
+                DROP TABLE IF EXISTS placement_resolved;
+                DROP TABLE IF EXISTS placement_orientation;
+                DROP TABLE IF EXISTS sku_catalog;
+                """
+            )
+
         con.executescript(
             """
-            CREATE TABLE IF NOT EXISTS sku_catalog (
-                sku TEXT PRIMARY KEY,
-                shape TEXT,
-                material TEXT,
-                difficulty_band TEXT,
-                pull_vectors_local TEXT NOT NULL DEFAULT '[]',
-                notes TEXT NOT NULL DEFAULT '',
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-
-            CREATE TABLE IF NOT EXISTS placement_orientation (
+            CREATE TABLE IF NOT EXISTS placement_labels (
                 placement_id INTEGER PRIMARY KEY,
-                sku TEXT,
-                orientation_degrees REAL,
+                hold_type TEXT,
+                pull_vectors TEXT NOT NULL DEFAULT '[]',
+                difficulty TEXT,
                 notes TEXT NOT NULL DEFAULT '',
                 is_mirror_filled INTEGER NOT NULL DEFAULT 0,
                 labeled_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                FOREIGN KEY (sku) REFERENCES sku_catalog(sku)
-                    ON UPDATE CASCADE ON DELETE SET NULL
+                updated_at TEXT NOT NULL
             );
 
             CREATE TABLE IF NOT EXISTS placement_resolved (
@@ -130,12 +133,10 @@ def init_label_db() -> None:
                 hole_id INTEGER NOT NULL,
                 x INTEGER NOT NULL,
                 y INTEGER NOT NULL,
-                sku TEXT,
-                shape TEXT,
-                material TEXT,
-                difficulty_band TEXT,
-                orientation_degrees REAL,
-                pull_vectors_world TEXT NOT NULL DEFAULT '[]',
+                hold_type TEXT,
+                difficulty TEXT,
+                difficulty_int INTEGER,
+                pull_vectors TEXT NOT NULL DEFAULT '[]',
                 source_updated_at TEXT NOT NULL
             );
             """
@@ -147,7 +148,7 @@ def validate_vectors(raw: str | list[dict[str, Any]] | None) -> str:
         return "[]"
     value = json.loads(raw) if isinstance(raw, str) else raw
     if not isinstance(value, list):
-        raise ValueError("pull_vectors_local must be a JSON list")
+        raise ValueError("pull_vectors must be a JSON list")
     cleaned = []
     for idx, item in enumerate(value):
         if not isinstance(item, dict):
@@ -156,27 +157,23 @@ def validate_vectors(raw: str | list[dict[str, Any]] | None) -> str:
             "angle": float(item.get("angle", 0)) % 360,
             "magnitude": float(item.get("magnitude", 1)),
             "cone_half_width": float(item.get("cone_half_width", 30)),
-            "difficulty": float(item.get("difficulty", 2)),
         }
         if not 0 <= vector["magnitude"] <= 1:
             raise ValueError("magnitude must be in [0, 1]")
         if not 0 <= vector["cone_half_width"] <= 180:
             raise ValueError("cone_half_width must be in [0, 180]")
-        if not 1 <= vector["difficulty"] <= 4:
-            raise ValueError("difficulty must be in [1, 4]")
         cleaned.append(vector)
     return json.dumps(cleaned, separators=(",", ":"))
 
 
-def rotate_vectors(raw: str, orientation: float | None) -> str:
+def mirror_vectors(raw: str) -> str:
+    """Reflect pull vectors across the vertical axis: angle → (180 - angle) % 360."""
     vectors = json.loads(raw or "[]")
-    if orientation is None:
-        return json.dumps(vectors, separators=(",", ":"))
     out = []
-    for vector in vectors:
-        new_vector = dict(vector)
-        new_vector["angle"] = (float(vector.get("angle", 0)) + orientation) % 360
-        out.append(new_vector)
+    for v in vectors:
+        mv = dict(v)
+        mv["angle"] = (180 - float(v.get("angle", 0))) % 360
+        out.append(mv)
     return json.dumps(out, separators=(",", ":"))
 
 
@@ -226,7 +223,7 @@ def crop_thumbnails(force: bool = False, size: int = 124) -> dict[str, Any]:
     made = 0
     skipped = 0
     missing_images: set[str] = set()
-    image_cache: dict[Path, tuple[Image.Image, tuple[int, int, int, int]]] = {}
+    image_cache: dict = {}
 
     for row in placement_rows():
         layout_name = LAYOUTS[row["layout_id"]].lower()
@@ -282,8 +279,7 @@ def get_counts() -> dict[str, Any]:
             WHERE layout_id IN (10,11) AND set_id IN (12,13)
             """
         ).fetchone()[0]
-        labeled = l.execute("SELECT COUNT(*) FROM placement_orientation").fetchone()[0]
-        skus = l.execute("SELECT COUNT(*) FROM sku_catalog").fetchone()[0]
+        labeled = l.execute("SELECT COUNT(*) FROM placement_labels").fetchone()[0]
         resolved = l.execute("SELECT COUNT(*) FROM placement_resolved").fetchone()[0]
     thumbs = len(list(THUMB_DIR.rglob("*.png"))) if THUMB_DIR.exists() else 0
     hq_thumbs = len(list(HQ_THUMB_DIR.rglob("*.png"))) if HQ_THUMB_DIR.exists() else 0
@@ -291,7 +287,6 @@ def get_counts() -> dict[str, Any]:
         "placements": total,
         "labeled": labeled,
         "unlabeled": total - labeled,
-        "skus": skus,
         "resolved": resolved,
         "thumbnails": thumbs,
         "hq_thumbnails": hq_thumbs,
@@ -299,12 +294,27 @@ def get_counts() -> dict[str, Any]:
 
 
 def thumbnail_url(layout_id: int, set_id: int, placement_id: int) -> str:
+    return thumbnail_info(layout_id, set_id, placement_id)["url"]
+
+
+def thumbnail_info(layout_id: int, set_id: int, placement_id: int) -> dict[str, Any]:
     layout_name = LAYOUTS[layout_id].lower()
     set_name = SETS[set_id].lower()
     hq = HQ_THUMB_DIR / layout_name / set_name / f"{placement_id}.png"
     if hq.exists():
-        return f"/thumbnails_hq/{layout_name}/{set_name}/{placement_id}.png"
-    return f"/thumbnails/{layout_name}/{set_name}/{placement_id}.png"
+        return {
+            "url": f"/thumbnails_hq/{layout_name}/{set_name}/{placement_id}.png",
+            "source": "hq",
+            "path": display_path(hq),
+            "exists": True,
+        }
+    fallback = THUMB_DIR / layout_name / set_name / f"{placement_id}.png"
+    return {
+        "url": f"/thumbnails/{layout_name}/{set_name}/{placement_id}.png",
+        "source": "boardlib",
+        "path": display_path(fallback),
+        "exists": fallback.exists(),
+    }
 
 
 def list_placements(params: dict[str, list[str]]) -> list[dict[str, Any]]:
@@ -332,16 +342,12 @@ def list_placements(params: dict[str, list[str]]) -> list[dict[str, Any]]:
         ).fetchall()
         label_map = {
             r["placement_id"]: dict(r)
-            for r in l.execute("SELECT * FROM placement_orientation").fetchall()
-        }
-        sku_map = {
-            r["sku"]: dict(r) for r in l.execute("SELECT * FROM sku_catalog").fetchall()
+            for r in l.execute("SELECT * FROM placement_labels").fetchall()
         }
 
     out = []
     for row in rows:
         label = label_map.get(row["placement_id"])
-        sku = sku_map.get(label["sku"]) if label and label.get("sku") else None
         if status == "labeled" and not label:
             continue
         if status == "unlabeled" and label:
@@ -358,12 +364,12 @@ def list_placements(params: dict[str, list[str]]) -> list[dict[str, Any]]:
                 row["placement_id"],
                 row["hole_name"],
                 row["default_role"],
-                label.get("sku") if label else "",
-                sku.get("shape") if sku else "",
+                label.get("hold_type") if label else "",
             ]
         ).lower()
         if q and q not in blob:
             continue
+        thumb = thumbnail_info(row["layout_id"], row["set_id"], row["placement_id"])
         out.append(
             {
                 "placement_id": row["placement_id"],
@@ -378,12 +384,13 @@ def list_placements(params: dict[str, list[str]]) -> list[dict[str, Any]]:
                 "mirrored_hole_id": row["mirrored_hole_id"],
                 "default_role": row["default_role"],
                 "labeled": bool(label),
-                "sku": label.get("sku") if label else None,
-                "shape": sku.get("shape") if sku else None,
-                "orientation_degrees": label.get("orientation_degrees") if label else None,
-                "thumbnail": thumbnail_url(
-                    row["layout_id"], row["set_id"], row["placement_id"]
-                ),
+                "hold_type": label.get("hold_type") if label else None,
+                "difficulty": label.get("difficulty") if label else None,
+                "difficulty_int": DIFFICULTY_INT.get(label.get("difficulty") or "") if label else None,
+                "thumbnail": thumb["url"],
+                "thumbnail_source": thumb["source"],
+                "thumbnail_path": thumb["path"],
+                "thumbnail_exists": thumb["exists"],
             }
         )
     return out[offset : offset + limit]
@@ -409,116 +416,94 @@ def get_placement(placement_id: int) -> dict[str, Any] | None:
         if row is None:
             return None
         label = l.execute(
-            "SELECT * FROM placement_orientation WHERE placement_id = ?",
+            "SELECT * FROM placement_labels WHERE placement_id = ?",
             (placement_id,),
         ).fetchone()
-        sku = None
-        if label and label["sku"]:
-            sku = l.execute(
-                "SELECT * FROM sku_catalog WHERE sku = ?", (label["sku"],)
-            ).fetchone()
 
     result = dict(row)
     result["layout"] = LAYOUTS[row["layout_id"]]
     result["set"] = SETS[row["set_id"]]
-    result["material_from_db"] = SETS[row["set_id"]].lower()
-    result["thumbnail"] = thumbnail_url(row["layout_id"], row["set_id"], placement_id)
-    result["label"] = dict(label) if label else None
-    result["sku"] = dict(sku) if sku else None
+    result["material"] = SETS[row["set_id"]].lower()
+    thumb = thumbnail_info(row["layout_id"], row["set_id"], placement_id)
+    result["thumbnail"] = thumb["url"]
+    result["thumbnail_source"] = thumb["source"]
+    result["thumbnail_path"] = thumb["path"]
+    result["thumbnail_exists"] = thumb["exists"]
+    if label:
+        lbl = dict(label)
+        lbl["difficulty_int"] = DIFFICULTY_INT.get(lbl.get("difficulty") or "")
+        result["label"] = lbl
+    else:
+        result["label"] = None
     return result
 
 
 def save_label(placement_id: int, payload: dict[str, Any]) -> dict[str, Any]:
-    sku = (payload.get("sku") or "").strip().upper()
-    shape = (payload.get("shape") or "").strip()
-    material = (payload.get("material") or "").strip()
-    difficulty_band = (payload.get("difficulty_band") or "").strip()
+    hold_type = (payload.get("hold_type") or "").strip()
+    difficulty = (payload.get("difficulty") or "").strip()
     notes = (payload.get("notes") or "").strip()
-    sku_notes = (payload.get("sku_notes") or "").strip()
-    orientation = payload.get("orientation_degrees")
-    orientation_value = None if orientation in (None, "") else float(orientation)
-    vectors = validate_vectors(payload.get("pull_vectors_local", "[]"))
+    vectors = validate_vectors(payload.get("pull_vectors", "[]"))
     timestamp = now_iso()
 
-    if shape not in SHAPES:
-        raise ValueError(f"invalid shape: {shape}")
-    if difficulty_band not in DIFFICULTY_BANDS:
-        raise ValueError(f"invalid difficulty_band: {difficulty_band}")
-    if material and material not in ("wood", "plastic"):
-        raise ValueError("material must be wood or plastic")
+    if hold_type not in HOLD_TYPES:
+        raise ValueError(f"invalid hold_type: {hold_type!r}")
+    if difficulty not in DIFFICULTIES:
+        raise ValueError(f"invalid difficulty: {difficulty!r}")
 
     with labels_db() as con:
-        if sku:
-            con.execute(
-                """
-                INSERT INTO sku_catalog
-                    (sku, shape, material, difficulty_band,
-                     pull_vectors_local, notes, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(sku) DO UPDATE SET
-                    shape = excluded.shape,
-                    material = excluded.material,
-                    difficulty_band = excluded.difficulty_band,
-                    pull_vectors_local = excluded.pull_vectors_local,
-                    notes = excluded.notes,
-                    updated_at = excluded.updated_at
-                """,
-                (
-                    sku,
-                    shape,
-                    material,
-                    difficulty_band,
-                    vectors,
-                    sku_notes,
-                    timestamp,
-                    timestamp,
-                ),
-            )
         con.execute(
             """
-            INSERT INTO placement_orientation
-                (placement_id, sku, orientation_degrees, notes,
+            INSERT INTO placement_labels
+                (placement_id, hold_type, pull_vectors, difficulty, notes,
                  is_mirror_filled, labeled_at, updated_at)
-            VALUES (?, ?, ?, ?, 0, ?, ?)
+            VALUES (?, ?, ?, ?, ?, 0, ?, ?)
             ON CONFLICT(placement_id) DO UPDATE SET
-                sku = excluded.sku,
-                orientation_degrees = excluded.orientation_degrees,
+                hold_type = excluded.hold_type,
+                pull_vectors = excluded.pull_vectors,
+                difficulty = excluded.difficulty,
                 notes = excluded.notes,
                 is_mirror_filled = 0,
                 updated_at = excluded.updated_at
             """,
-            (placement_id, sku or None, orientation_value, notes, timestamp, timestamp),
+            (placement_id, hold_type or None, vectors, difficulty or None, notes, timestamp, timestamp),
         )
     return get_placement(placement_id) or {}
+
+
+def batch_save_difficulties(changes: list[dict[str, Any]]) -> dict[str, Any]:
+    """Upsert difficulty for many placements at once, leaving other fields intact."""
+    timestamp = now_iso()
+    with labels_db() as con:
+        for item in changes:
+            pid = int(item["placement_id"])
+            difficulty = (item.get("difficulty") or "").strip()
+            if difficulty not in DIFFICULTIES:
+                raise ValueError(f"invalid difficulty: {difficulty!r}")
+            con.execute(
+                """
+                INSERT INTO placement_labels
+                    (placement_id, hold_type, pull_vectors, difficulty, notes,
+                     is_mirror_filled, labeled_at, updated_at)
+                VALUES (?, NULL, '[]', ?, '', 0, ?, ?)
+                ON CONFLICT(placement_id) DO UPDATE SET
+                    difficulty = excluded.difficulty,
+                    updated_at = excluded.updated_at
+                """,
+                (pid, difficulty or None, timestamp, timestamp),
+            )
+    return {"saved": len(changes)}
 
 
 def delete_label(placement_id: int) -> None:
     with labels_db() as con:
         con.execute(
-            "DELETE FROM placement_orientation WHERE placement_id = ?", (placement_id,)
+            "DELETE FROM placement_labels WHERE placement_id = ?", (placement_id,)
         )
-
-
-def list_skus() -> list[dict[str, Any]]:
-    with labels_db() as con:
-        return [
-            dict(row)
-            for row in con.execute(
-                "SELECT * FROM sku_catalog ORDER BY sku COLLATE NOCASE"
-            ).fetchall()
-        ]
 
 
 def generate_resolved() -> dict[str, Any]:
     with labels_db() as labels, aurora_db() as aurora:
-        label_rows = labels.execute(
-            """
-            SELECT po.*, sc.shape, sc.material, sc.difficulty_band,
-                   sc.pull_vectors_local
-            FROM placement_orientation po
-            LEFT JOIN sku_catalog sc ON sc.sku = po.sku
-            """
-        ).fetchall()
+        label_rows = labels.execute("SELECT * FROM placement_labels").fetchall()
         labels.execute("DELETE FROM placement_resolved")
         count = 0
         for label in label_rows:
@@ -533,16 +518,12 @@ def generate_resolved() -> dict[str, Any]:
             ).fetchone()
             if placement is None:
                 continue
-            pull_vectors_world = rotate_vectors(
-                label["pull_vectors_local"] or "[]", label["orientation_degrees"]
-            )
             labels.execute(
                 """
                 INSERT INTO placement_resolved
-                    (placement_id, layout_id, set_id, hole_id, x, y, sku,
-                     shape, material, difficulty_band, orientation_degrees,
-                     pull_vectors_world, source_updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (placement_id, layout_id, set_id, hole_id, x, y,
+                     hold_type, difficulty, difficulty_int, pull_vectors, source_updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     placement["placement_id"],
@@ -551,12 +532,10 @@ def generate_resolved() -> dict[str, Any]:
                     placement["hole_id"],
                     placement["x"],
                     placement["y"],
-                    label["sku"],
-                    label["shape"],
-                    label["material"],
-                    label["difficulty_band"],
-                    label["orientation_degrees"],
-                    pull_vectors_world,
+                    label["hold_type"],
+                    label["difficulty"],
+                    DIFFICULTY_INT.get(label["difficulty"] or ""),
+                    label["pull_vectors"],
                     now_iso(),
                 ),
             )
@@ -565,24 +544,20 @@ def generate_resolved() -> dict[str, Any]:
 
 
 def mirror_fill(layout_id: int = 10) -> dict[str, Any]:
-    """Auto-fill unlabeled Mirror placements from labeled twins.
+    """Auto-fill unlabeled Mirror placements from their hand-labeled twins.
 
-    This only operates on layout 10 by default. It copies SKU/notes and reflects
-    orientation with (180 - orientation) mod 360.
+    Copies hold_type, difficulty, and notes; reflects pull vector angles
+    with (180 - angle) % 360.
     """
     filled = 0
     timestamp = now_iso()
     with aurora_db() as a, labels_db() as l:
         labeled = l.execute(
-            """
-            SELECT po.* FROM placement_orientation po
-            JOIN sku_catalog sc ON sc.sku = po.sku
-            WHERE po.is_mirror_filled = 0
-            """
+            "SELECT * FROM placement_labels WHERE is_mirror_filled = 0"
         ).fetchall()
         existing = {
             r["placement_id"]
-            for r in l.execute("SELECT placement_id FROM placement_orientation")
+            for r in l.execute("SELECT placement_id FROM placement_labels")
         }
         for row in labeled:
             source = a.execute(
@@ -604,19 +579,18 @@ def mirror_fill(layout_id: int = 10) -> dict[str, Any]:
             ).fetchone()
             if not twin or twin["id"] in existing:
                 continue
-            orientation = row["orientation_degrees"]
-            reflected = None if orientation is None else (180 - orientation) % 360
             l.execute(
                 """
-                INSERT INTO placement_orientation
-                    (placement_id, sku, orientation_degrees, notes,
+                INSERT INTO placement_labels
+                    (placement_id, hold_type, pull_vectors, difficulty, notes,
                      is_mirror_filled, labeled_at, updated_at)
-                VALUES (?, ?, ?, ?, 1, ?, ?)
+                VALUES (?, ?, ?, ?, ?, 1, ?, ?)
                 """,
                 (
                     twin["id"],
-                    row["sku"],
-                    reflected,
+                    row["hold_type"],
+                    mirror_vectors(row["pull_vectors"]),
+                    row["difficulty"],
                     f"mirror-filled from placement {row['placement_id']}",
                     timestamp,
                     timestamp,
@@ -630,8 +604,8 @@ def mirror_fill(layout_id: int = 10) -> dict[str, Any]:
 class Handler(BaseHTTPRequestHandler):
     server_version = "TB2Labeler/0.1"
 
-    def log_message(self, fmt: str, *args: Any) -> None:
-        print(f"{self.address_string()} - {fmt % args}")
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        print(f"{self.address_string()} - {format % args}")
 
     def read_json(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length", "0"))
@@ -667,6 +641,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/":
                 return self.send_file(STATIC_DIR / "index.html")
+            if path == "/board":
+                return self.send_file(STATIC_DIR / "board.html")
             if path.startswith("/static/"):
                 return self.send_file(STATIC_DIR / path.removeprefix("/static/"))
             if path.startswith("/thumbnails/"):
@@ -681,8 +657,8 @@ class Handler(BaseHTTPRequestHandler):
                         "counts": get_counts(),
                         "layouts": LAYOUTS,
                         "sets": SETS,
-                        "shapes": SHAPES,
-                        "difficulty_bands": DIFFICULTY_BANDS,
+                        "hold_types": HOLD_TYPES,
+                        "difficulties": DIFFICULTIES,
                     }
                 )
             if path == "/api/placements":
@@ -693,8 +669,6 @@ class Handler(BaseHTTPRequestHandler):
                 if placement is None:
                     return self.send_json({"error": "not found"}, HTTPStatus.NOT_FOUND)
                 return self.send_json(placement)
-            if path == "/api/skus":
-                return self.send_json(list_skus())
             self.send_error(HTTPStatus.NOT_FOUND)
         except Exception as exc:
             self.send_json({"error": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
@@ -713,6 +687,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(generate_resolved())
             if path == "/api/mirror-fill":
                 return self.send_json(mirror_fill())
+            if path == "/api/batch-difficulties":
+                payload = self.read_json()
+                return self.send_json(batch_save_difficulties(payload.get("changes", [])))
             self.send_error(HTTPStatus.NOT_FOUND)
         except Exception as exc:
             self.send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)

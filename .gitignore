@@ -1,5 +1,10 @@
 .DS_Store
 __pycache__/
 *.pyc
+
+# Local/generated image assets
+labeling/images/
+labeling/custom_images/
 labeling/thumbnails/
 labeling/thumbnails_hq/
+analysis/figures/

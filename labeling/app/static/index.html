@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>TB2 Hold Labeler</title>
-    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/static/styles.css?v=20260503d">
   </head>
   <body>
     <header class="topbar">
@@ -13,9 +13,15 @@
         <p id="counts">Loading...</p>
       </div>
       <div class="actions">
+        <button id="prevBtn" type="button">Previous</button>
+        <button id="nextBtn" type="button">Next</button>
+        <button id="nextUnlabeledBtn" type="button">Next Unlabeled</button>
+        <button id="copyPreviousBtn" type="button">Copy Previous</button>
         <button id="cropBtn" type="button">Crop Thumbnails</button>
+        <button id="refreshImagesBtn" type="button">Refresh Images</button>
         <button id="mirrorBtn" type="button">Mirror Fill</button>
         <button id="resolvedBtn" type="button">Generate Resolved</button>
+        <a href="/board" style="text-decoration:none"><button type="button">Board View</button></a>
       </div>
     </header>
 
@@ -55,7 +61,7 @@
           </label>
           <label>
             Search
-            <input id="searchInput" placeholder="placement, SKU, role">
+            <input id="searchInput" placeholder="placement, hold type, role">
           </label>
         </section>
         <section>
@@ -71,37 +77,42 @@
 
         <form id="labelForm" class="label-form hidden">
           <section class="preview-pane">
-            <img id="holdImage" alt="selected hold thumbnail">
+            <div class="hold-visual">
+              <div class="hold-preview">
+                <img id="holdImage" alt="selected hold thumbnail">
+                <svg id="vectorOverlay" viewBox="0 0 100 100" aria-label="pull vector editor">
+                  <defs>
+                    <marker id="vectorArrow" markerWidth="5" markerHeight="5" refX="4.4" refY="2.5" orient="auto">
+                      <polygon points="0 0, 5 2.5, 0 5"></polygon>
+                    </marker>
+                  </defs>
+                  <g id="vectorArrows"></g>
+                  <circle id="holdCenterDot" cx="50" cy="50" r="2.7"></circle>
+                </svg>
+              </div>
+              <p id="vectorOverlayStatus">Drag from the green dot to set the first pull vector.</p>
+              <p id="thumbnailStatus"></p>
+            </div>
             <div class="hold-meta" id="holdMeta"></div>
           </section>
 
           <section class="form-grid">
             <label>
-              SKU
-              <input id="skuInput" name="sku" placeholder="76S, 20D, FB, BNP">
-            </label>
-            <label>
-              Shape
-              <select id="shapeInput" name="shape">
+              Hold Type
+              <select id="holdTypeInput" name="hold_type">
                 <option value=""></option>
                 <option value="crimp">crimp</option>
                 <option value="sloper">sloper</option>
                 <option value="pinch">pinch</option>
                 <option value="jug">jug</option>
                 <option value="pocket">pocket</option>
+                <option value="edge">edge</option>
+                <option value="foothold">foothold</option>
               </select>
             </label>
             <label>
-              Material
-              <select id="materialInput" name="material">
-                <option value=""></option>
-                <option value="wood">wood</option>
-                <option value="plastic">plastic</option>
-              </select>
-            </label>
-            <label>
-              Headline Difficulty
-              <select id="difficultyBandInput" name="difficulty_band">
+              Difficulty
+              <select id="difficultyInput" name="difficulty">
                 <option value=""></option>
                 <option value="easy">easy</option>
                 <option value="intermediate">intermediate</option>
@@ -110,11 +121,7 @@
               </select>
             </label>
             <label>
-              Orientation Degrees
-              <input id="orientationInput" name="orientation_degrees" type="number" step="1" placeholder="0, 90, 180, 270">
-            </label>
-            <label>
-              Placement Notes
+              Notes
               <input id="notesInput" name="notes" placeholder="per-placement caveat">
             </label>
           </section>
@@ -125,19 +132,12 @@
               <button id="addVectorBtn" type="button">Add Vector</button>
             </div>
             <p>
-              Angle is climber-applied force direction:
-              <code>0=+x</code>, <code>90=up</code>, <code>270=down</code>.
-              Difficulty is per-vector, from 1 easy to 4 hard.
+              Angle is climber-applied force direction (world frame):
+              <code>0=+x/right</code>, <code>90=up</code>, <code>270=down</code>.
+              Cone half width is the acceptable range of pull direction in degrees.
             </p>
             <div id="vectorList"></div>
             <textarea id="vectorJson" spellcheck="false"></textarea>
-          </section>
-
-          <section>
-            <label>
-              SKU Notes
-              <textarea id="skuNotesInput" name="sku_notes" placeholder="shared note for this SKU"></textarea>
-            </label>
           </section>
 
           <footer class="form-actions">
@@ -149,6 +149,22 @@
       </section>
     </main>
 
-    <script src="/static/app.js"></script>
+    <aside id="shortcutPanel" class="shortcut-panel" aria-label="keyboard shortcuts">
+      <h2>Shortcuts</h2>
+      <dl>
+        <div><dt>Ctrl/Cmd S</dt><dd>Save</dd></div>
+        <div><dt>← / →</dt><dd>Prev / Next</dd></div>
+        <div><dt>U</dt><dd>Next unlabeled</dd></div>
+        <div><dt>C S P J O E F</dt><dd>Hold type</dd></div>
+        <div><dt>1 2 3 4</dt><dd>Difficulty</dd></div>
+        <div><dt>[ / ]</dt><dd>Vector -/+5°</dd></div>
+        <div><dt>Shift [ / ]</dt><dd>Vector -/+15°</dd></div>
+        <div><dt>V</dt><dd>Add vector</dd></div>
+        <div><dt>X</dt><dd>Opposite vector</dd></div>
+        <div><dt>Y</dt><dd>Copy previous</dd></div>
+      </dl>
+    </aside>
+
+    <script src="/static/app.js?v=20260503d"></script>
   </body>
 </html>

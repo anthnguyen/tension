@@ -38,6 +38,9 @@ STATIC_DIR = labeler.STATIC_DIR
 CUSTOM_IMAGE_DIR = ROOT / "labeling" / "custom_images"
 CALIBRATION_DIR = ROOT / "labeling" / "calibrations"
 HQ_THUMB_DIR = labeler.HQ_THUMB_DIR
+MAX_UPLOAD_BYTES = 75 * 1024 * 1024
+MIN_CROP_SIZE = 20
+MAX_CROP_SIZE = 1200
 
 
 def now_iso() -> str:
@@ -48,6 +51,30 @@ def safe_filename(name: str) -> str:
     name = Path(name).name
     name = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._")
     return name or f"upload_{int(time.time())}.png"
+
+
+def safe_child(base: Path, relative: str) -> Path:
+    candidate = (base / relative).resolve()
+    base_resolved = base.resolve()
+    try:
+        candidate.relative_to(base_resolved)
+    except ValueError as exc:
+        raise ValueError("Invalid path") from exc
+    return candidate
+
+
+def unique_upload_path(filename: str) -> Path:
+    CUSTOM_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+    path = CUSTOM_IMAGE_DIR / filename
+    if not path.exists():
+        return path
+    stem = path.stem
+    suffix = path.suffix
+    for idx in range(1, 1000):
+        candidate = CUSTOM_IMAGE_DIR / f"{stem}_{idx}{suffix}"
+        if not candidate.exists():
+            return candidate
+    raise FileExistsError(f"Too many uploads named like {filename}")
 
 
 def layer_key(layout_id: int, set_id: int) -> str:
@@ -107,8 +134,9 @@ def layer_data(layout_id: int, set_id: int) -> dict[str, Any]:
     image_path = labeler.get_image_path(candidates[0]["image_filename"])
     if not image_path.exists():
         raise FileNotFoundError(f"Missing reference image: {image_path}")
-    image = Image.open(image_path).convert("RGBA")
-    bbox = image.getbbox() or (0, 0, image.width, image.height)
+    with Image.open(image_path) as opened:
+        image = opened.convert("RGBA")
+        bbox = image.getbbox() or (0, 0, image.width, image.height)
     points = []
     for row in candidates:
         px, py = board_pixel(dict(row), bbox)
@@ -140,6 +168,8 @@ def layer_data(layout_id: int, set_id: int) -> dict[str, Any]:
 
 
 def parse_multipart_upload(body: bytes, content_type: str) -> tuple[str, bytes]:
+    if len(body) > MAX_UPLOAD_BYTES:
+        raise ValueError(f"Upload is too large; max is {MAX_UPLOAD_BYTES // 1024 // 1024} MB")
     match = re.search(r"boundary=(.+)", content_type)
     if not match:
         raise ValueError("Missing multipart boundary")
@@ -157,6 +187,18 @@ def parse_multipart_upload(body: bytes, content_type: str) -> tuple[str, bytes]:
         content = content.removesuffix(b"--")
         return filename, content
     raise ValueError("No uploaded file found")
+
+
+def validate_image_file(path: Path) -> tuple[int, int]:
+    if Image is None:
+        raise RuntimeError("Pillow is required")
+    with Image.open(path) as image:
+        image.verify()
+    with Image.open(path) as image:
+        width, height = image.size
+    if width <= 0 or height <= 0:
+        raise ValueError("Uploaded image has invalid dimensions")
+    return width, height
 
 
 def save_calibration(payload: dict[str, Any]) -> dict[str, Any]:
@@ -180,11 +222,55 @@ def save_calibration(payload: dict[str, Any]) -> dict[str, Any]:
         "crop_size": int(payload.get("crop_size", 180)),
         "updated_at": now_iso(),
     }
-    if calibration["scale_x"] == 0 or calibration["scale_y"] == 0:
-        raise ValueError("scale_x and scale_y must be nonzero")
+    if calibration["scale_x"] <= 0 or calibration["scale_y"] <= 0:
+        raise ValueError("scale_x and scale_y must be positive")
+    if not 0 <= calibration["opacity"] <= 1:
+        raise ValueError("opacity must be in [0, 1]")
+    if not MIN_CROP_SIZE <= calibration["crop_size"] <= MAX_CROP_SIZE:
+        raise ValueError(f"crop_size must be between {MIN_CROP_SIZE} and {MAX_CROP_SIZE}")
     path = calibration_path(layout_id, set_id)
     path.write_text(json.dumps(calibration, indent=2))
-    return calibration
+    return {
+        **calibration,
+        "key": layer_key(layout_id, set_id),
+        "path": display_path(path),
+        "filename": path.name,
+    }
+
+
+def list_calibrations() -> list[dict[str, Any]]:
+    out = []
+    if not CALIBRATION_DIR.exists():
+        return out
+    for path in sorted(CALIBRATION_DIR.glob("*.json")):
+        try:
+            calibration = json.loads(path.read_text())
+            layout_id = int(calibration["layout_id"])
+            set_id = int(calibration["set_id"])
+        except Exception:
+            continue
+        out.append(
+            {
+                **calibration,
+                "key": layer_key(layout_id, set_id),
+                "path": display_path(path),
+                "custom_image_exists": (CUSTOM_IMAGE_DIR / safe_filename(calibration.get("custom_image", ""))).exists(),
+            }
+        )
+    return sorted(out, key=lambda item: (item["layout_id"], item["set_id"]))
+
+
+def apply_calibration_to_materials(payload: dict[str, Any]) -> dict[str, Any]:
+    target_set_ids = [int(value) for value in payload.get("target_set_ids", [])]
+    if not target_set_ids:
+        raise ValueError("Choose at least one target material")
+    saved = []
+    for target_set_id in target_set_ids:
+        target_payload = dict(payload)
+        target_payload["set_id"] = target_set_id
+        target_payload.pop("target_set_ids", None)
+        saved.append(save_calibration(target_payload))
+    return {"saved": saved, "calibrations": list_calibrations()}
 
 
 def generate_hq_thumbnails(layout_id: int, set_id: int) -> dict[str, Any]:
@@ -205,22 +291,33 @@ def generate_hq_thumbnails(layout_id: int, set_id: int) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     half = calibration["crop_size"] / 2
     count = 0
+    out_of_bounds = 0
     for point in data["points"]:
         cx = (point["px"] - calibration["tx"]) / calibration["scale_x"]
         cy = (point["py"] - calibration["ty"]) / calibration["scale_y"]
+        box = (
+            int(round(cx - half)),
+            int(round(cy - half)),
+            int(round(cx + half)),
+            int(round(cy + half)),
+        )
+        if box[0] < 0 or box[1] < 0 or box[2] > source.width or box[3] > source.height:
+            out_of_bounds += 1
         crop = source.crop(
-            (
-                int(round(cx - half)),
-                int(round(cy - half)),
-                int(round(cx + half)),
-                int(round(cy + half)),
-            )
+            box
         )
         crop.save(out_dir / f"{point['placement_id']}.png")
         count += 1
     return {
         "generated": count,
+        "out_of_bounds": out_of_bounds,
         "output_dir": display_path(out_dir),
+        "layout_id": layout_id,
+        "layout": labeler.LAYOUTS[layout_id],
+        "set_id": set_id,
+        "set": labeler.SETS[set_id],
+        "hold_scope": f"all {labeler.LAYOUTS[layout_id]} / {labeler.SETS[set_id]} placements",
+        "calibration_file": display_path(calibration_file),
         "calibration": calibration,
     }
 
@@ -265,15 +362,17 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/":
                 return self.send_file(STATIC_DIR / "calibrator.html")
             if path.startswith("/static/"):
-                return self.send_file(STATIC_DIR / path.removeprefix("/static/"))
+                return self.send_file(safe_child(STATIC_DIR, path.removeprefix("/static/")))
             if path.startswith("/reference/"):
                 return self.send_file(
-                    labeler.get_image_path(path.removeprefix("/reference/"))
+                    safe_child(labeler.IMAGE_DIR, path.removeprefix("/reference/"))
                 )
             if path.startswith("/custom/"):
-                return self.send_file(CUSTOM_IMAGE_DIR / path.removeprefix("/custom/"))
+                return self.send_file(safe_child(CUSTOM_IMAGE_DIR, path.removeprefix("/custom/")))
             if path == "/api/options":
                 return self.send_json(reference_options())
+            if path == "/api/calibrations":
+                return self.send_json(list_calibrations())
             if path == "/api/layer":
                 return self.send_json(
                     layer_data(int(params["layout"][0]), int(params["set"][0]))
@@ -291,24 +390,27 @@ class Handler(BaseHTTPRequestHandler):
                 filename, content = parse_multipart_upload(
                     self.rfile.read(length), self.headers.get("Content-Type", "")
                 )
-                CUSTOM_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-                out = CUSTOM_IMAGE_DIR / filename
+                if not content:
+                    raise ValueError("Uploaded file is empty")
+                out = unique_upload_path(filename)
                 out.write_bytes(content)
-                width = None
-                height = None
-                if Image is not None:
-                    with Image.open(out) as image:
-                        width, height = image.size
+                try:
+                    width, height = validate_image_file(out)
+                except Exception:
+                    out.unlink(missing_ok=True)
+                    raise
                 return self.send_json(
                     {
-                        "filename": filename,
-                        "url": f"/custom/{filename}",
+                        "filename": out.name,
+                        "url": f"/custom/{out.name}",
                         "width": width,
                         "height": height,
                     }
                 )
             if path == "/api/calibration":
                 return self.send_json(save_calibration(self.read_json()))
+            if path == "/api/calibration/apply-to-materials":
+                return self.send_json(apply_calibration_to_materials(self.read_json()))
             if path == "/api/generate-thumbnails":
                 payload = self.read_json()
                 return self.send_json(

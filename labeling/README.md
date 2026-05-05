@@ -9,7 +9,7 @@ and official/effective difficulty.
 From `/Users/an/tension`:
 
 ```bash
-python3 labeling/run_labeling_app.py
+python3 labeling/app/run_labeling_app.py
 ```
 
 The script starts a local server and opens:
@@ -36,7 +36,7 @@ The app will use existing BoardLib layout images if present. To redownload them:
 ```bash
 mkdir -p labeling/images
 boardlib images tension data/tb2.db labeling/images
-python3 labeling/run_labeling_app.py --recrop
+python3 labeling/app/run_labeling_app.py --recrop
 ```
 
 The app can also crop from the images through the `Crop Thumbnails` button.
@@ -88,8 +88,8 @@ Difficulty convention: float in `[1, 4]`, where `1=easy`,
 Run:
 
 ```bash
-python3 labeling/test_labeling_app.py
-python3 labeling/test_image_calibrator.py
+python3 labeling/tests/test_labeling_app.py
+python3 labeling/tests/test_image_calibrator.py
 ```
 
 The test suite uses a temporary label DB and thumbnail directory, starts the
@@ -101,7 +101,7 @@ real server on a local port, exercises the API, and leaves your production
 If you have a better board image than the BoardLib layer, run:
 
 ```bash
-python3 labeling/run_image_calibrator.py
+python3 labeling/app/run_image_calibrator.py
 ```
 
 It opens:
@@ -119,6 +119,12 @@ Workflow:
 4. Green dots show the DB hold centers, computed from `holes.x/y`.
 5. Save calibration.
 6. Generate HQ thumbnails.
+
+The upload endpoint validates that the file is a real image, sanitizes the
+filename, and auto-fits the image to the BoardLib reference dimensions. If
+thumbnail generation reports out-of-bounds crops, the saved transform is not
+aligned well enough yet; adjust scale/offset before using those thumbnails for
+labeling.
 
 Generated calibrated thumbnails go to:
 

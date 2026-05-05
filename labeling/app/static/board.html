@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TB2 Board Difficulty</title>
+    <link rel="stylesheet" href="/static/styles.css?v=20260503d">
+    <link rel="stylesheet" href="/static/calibrator.css?v=20260503i">
+    <style>
+      #dotLayer { pointer-events: auto; }
+      .board-dot {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        cursor: pointer;
+        border: 1.5px solid rgba(0,0,0,0.35);
+        box-shadow: 0 0 0 1.5px rgba(255,255,255,0.18);
+        transition: transform 0.06s;
+        z-index: 20;
+      }
+      .board-dot:hover {
+        transform: translate(-50%, -50%) scale(1.45);
+      }
+      .board-dot[data-difficulty="easy"]         { background: #22c55e; }
+      .board-dot[data-difficulty="intermediate"] { background: #3b82f6; }
+      .board-dot[data-difficulty="advanced"]     { background: #eab308; }
+      .board-dot[data-difficulty="hard"]         { background: #ec4899; }
+
+      .legend {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+      }
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .legend-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 1px solid rgba(0,0,0,0.2);
+      }
+      #saveStatus.saved { color: var(--accent); }
+      #saveStatus.error { color: var(--danger); }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Board Difficulty</h1>
+        <p id="boardStatus">Loading…</p>
+      </div>
+      <div class="actions">
+        <button id="saveAllBtn" type="button">Save All</button>
+        <span id="saveStatus"></span>
+        <a class="back-link" href="/" style="color:var(--accent);font-weight:600;font-size:13px;text-decoration:none">← Labeler</a>
+      </div>
+    </header>
+
+    <main class="cal-layout">
+      <aside class="cal-panel">
+
+        <section class="cal-card">
+          <label>
+            Layout
+            <select id="layoutSelect">
+              <option value="10">Mirror</option>
+              <option value="11">Spray</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="cal-card">
+          <h2>Reference Image</h2>
+          <input id="fileInput" type="file" accept="image/*">
+          <p id="uploadStatus"></p>
+        </section>
+
+        <section class="cal-card">
+          <h2>Overlay</h2>
+          <label>Opacity <input id="opacityInput" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+          <div class="offset-control">
+            <label for="txSlider">X Offset</label>
+            <input id="txSlider" type="range" min="-2000" max="2000" step="1" value="0">
+            <input id="txInput" type="number" step="1" value="0">
+          </div>
+          <div class="offset-control">
+            <label for="tySlider">Y Offset</label>
+            <input id="tySlider" type="range" min="-2000" max="2000" step="1" value="0">
+            <input id="tyInput" type="number" step="1" value="0">
+          </div>
+          <label>Scale <input id="scaleInput" type="number" step="0.005" value="1"></label>
+          <div class="scale-grid">
+            <button data-scale="0.99" type="button">-1%</button>
+            <button data-scale="0.999" type="button">-0.1%</button>
+            <button data-scale="1.001" type="button">+0.1%</button>
+            <button data-scale="1.01" type="button">+1%</button>
+          </div>
+          <button id="autoFitBtn" type="button">Auto Fit</button>
+          <div class="nudge-grid">
+            <button data-dx="0" data-dy="-1" type="button">Up</button>
+            <button data-dx="-1" data-dy="0" type="button">Left</button>
+            <button data-dx="1" data-dy="0" type="button">Right</button>
+            <button data-dx="0" data-dy="1" type="button">Down</button>
+          </div>
+        </section>
+
+        <section class="cal-card">
+          <h2>View</h2>
+          <label>Zoom <input id="zoomInput" type="range" min="0.2" max="2" step="0.05" value="0.75"></label>
+          <label><input id="showDotsInput" type="checkbox" checked> Show hold dots</label>
+          <label><input id="showOverlayInput" type="checkbox" checked> Show overlay image</label>
+        </section>
+
+        <section class="cal-card">
+          <h2>Legend</h2>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div>easy</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>intermediate</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#eab308"></div>advanced</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#ec4899"></div>hard</div>
+          </div>
+          <p style="font-size:12px;margin-top:6px">Click a dot to cycle difficulty. Wood dots have amber outline, plastic have blue outline.</p>
+        </section>
+
+      </aside>
+
+      <section class="cal-stage-wrap">
+        <div id="stageSizer" class="stage-sizer">
+          <div id="stage" class="cal-stage">
+            <img id="overlayImage" class="overlay" alt="difficulty reference overlay">
+            <div id="dotLayer" class="dot-layer"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/static/board.js?v=20260503d"></script>
+  </body>
+</html>

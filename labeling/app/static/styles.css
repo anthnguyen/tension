@@ -82,6 +82,7 @@ p {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .layout {
@@ -117,6 +118,13 @@ label {
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 input,
@@ -201,6 +209,14 @@ textarea {
   background: var(--accent);
 }
 
+.pill.hq {
+  background: #3b5f9f;
+}
+
+.pill.boardlib {
+  background: #6f7973;
+}
+
 .card-meta {
   margin-top: 3px;
   color: var(--muted);
@@ -226,7 +242,7 @@ textarea {
 
 .preview-pane {
   display: grid;
-  grid-template-columns: minmax(180px, 280px) 1fr;
+  grid-template-columns: minmax(220px, 300px) 1fr;
   gap: 18px;
   align-items: start;
   background: var(--panel);
@@ -235,8 +251,20 @@ textarea {
   padding: 14px;
 }
 
-.preview-pane img {
+.hold-visual {
+  display: grid;
+  gap: 8px;
+}
+
+.hold-preview {
+  position: relative;
   width: 100%;
+  aspect-ratio: 1;
+}
+
+.hold-preview img {
+  width: 100%;
+  height: 100%;
   aspect-ratio: 1;
   object-fit: contain;
   background:
@@ -247,6 +275,55 @@ textarea {
   background-size: 18px 18px;
   background-position: 0 0, 0 9px, 9px -9px, -9px 0;
   border-radius: 6px;
+}
+
+#vectorOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.v-line {
+  stroke: #1f6f3b;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 1px rgb(255 255 255 / 0.9));
+}
+
+#vectorArrow polygon {
+  fill: #1f6f3b;
+}
+
+#holdCenterDot {
+  fill: #24c45a;
+  stroke: #0b5226;
+  stroke-width: 1;
+  filter: drop-shadow(0 1px 1px rgb(255 255 255 / 0.95));
+}
+
+.v-handle {
+  fill: #ffffff;
+  stroke: #1f6f3b;
+  stroke-width: 1.4;
+  cursor: grab;
+}
+
+.v-line.vector-empty,
+.v-handle.vector-empty {
+  opacity: 0.18;
+}
+
+#thumbnailStatus,
+#vectorOverlayStatus {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+#vectorOverlayStatus {
+  color: var(--accent-strong);
 }
 
 .hold-meta {
@@ -330,6 +407,58 @@ textarea {
   color: var(--muted);
 }
 
+#saveStatus.unsaved {
+  color: #9a6a00;
+}
+
+#saveStatus.error {
+  color: var(--danger);
+}
+
+.shortcut-panel {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 20;
+  width: min(260px, calc(100vw - 28px));
+  max-height: calc(100vh - 28px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 10px 28px rgb(25 36 31 / 0.16);
+  padding: 10px 12px;
+}
+
+.shortcut-panel h2 {
+  font-size: 13px;
+  margin-bottom: 7px;
+}
+
+.shortcut-panel dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.shortcut-panel div {
+  display: grid;
+  grid-template-columns: 86px 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.shortcut-panel dt {
+  color: var(--ink);
+  font: 650 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.shortcut-panel dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 @media (max-width: 980px) {
   .layout {
     grid-template-columns: 1fr;
@@ -349,5 +478,11 @@ textarea {
   .form-grid,
   .vector-row {
     grid-template-columns: 1fr;
+  }
+
+  .shortcut-panel {
+    position: static;
+    width: auto;
+    margin: 0 14px 14px;
   }
 }
